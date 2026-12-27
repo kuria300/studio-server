@@ -8,7 +8,6 @@
 # Whether you use PnP or not, the node_modules folder is often used to store
 # build artifacts that should be gitignored
 node_modules
-.env.local
 
 # Swap the comments on the following lines if you wish to use zero-installs
 # In that case, don't forget to run `yarn config set enableGlobalCache false`!
@@ -19,5 +18,16 @@ node_modules
 
 /generated/prisma
 
-/generated/prisma
-.env
+# env files: ignore all, keep a shareable example
+.env*
+!.env.example
+
+# build output / logs / OS
+dist/
+*.log
+.DS_Store
+
+# AI agent skills (personal tooling)
+.agents/
+.claude/
+.windsurf/

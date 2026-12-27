@@ -1,6 +1,9 @@
+import 'reflect-metadata'
 import cluster, { Worker} from 'node:cluster'
 import os from 'os'
-import { createApp } from './src/app'
+import { App } from './src/app.js'
+import { container, TOKENS } from './src/container.js'
+import type { OrderSweeper } from './src/features/orders/order.sweeper.js'
 
 const PORT= process.env.PORT || 3000
 const MAX_RESTARTS=10
@@ -11,7 +14,9 @@ const crashCounts = new Map<number, number>();
 const startTimes = new Map<number, number>();
 
 if(cluster.isPrimary){
-    const numCpus = os.availableParallelism()
+    // WEB_CONCURRENCY lets containers run one worker each (they scale by adding containers).
+    const requested = Number.parseInt(process.env.WEB_CONCURRENCY ?? "", 10)
+    const numCpus = Number.isInteger(requested) && requested > 0 ? requested : os.availableParallelism()
     console.log(`primary ${process.pid} forking ${numCpus} workers`)
 
     for(let i=0; i<numCpus; i++){
@@ -41,9 +46,19 @@ if(cluster.isPrimary){
     })
 }else{
 
-    const app = createApp()
-    
-    app.listen(PORT, ()=>{
+    const app = new App().build()
+
+    const server = app.listen(PORT, ()=>{
        console.log(`api is running on port ${PORT}`)
+    })
+
+    // Expires unpaid reservations and retries unsent emails every minute (see OrderSweeper).
+    const sweeper = container.resolve<OrderSweeper>(TOKENS.OrderSweeper)
+    sweeper.start()
+
+    // Docker and Kubernetes send SIGTERM before stopping a container: finish in-flight requests first.
+    process.once('SIGTERM', ()=>{
+       sweeper.stop()
+       server.close(()=> process.exit(0))
     })
 }
