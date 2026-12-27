@@ -25,8 +25,6 @@ const variantSelect = { id: true, productId: true, colorId: true, size: true, sk
 export class AdminProductRepository {
   constructor(@inject(TOKENS.Prisma) private readonly prisma: PrismaClient) {}
 
-  // ─── Products ─────────────────────────────────────────────────────────
-
   async findProducts(query: AdminProductListQuery) {
     const where: Prisma.ProductWhereInput = {}
     if (query.category) where.category = { slug: query.category }
@@ -79,8 +77,6 @@ export class AdminProductRepository {
     return this.prisma.product.delete({ where: { id } })
   }
 
-  // ─── Colours ──────────────────────────────────────────────────────────
-
   findColor(id: string) {
     return this.prisma.productColor.findUnique({ where: { id } })
   }
@@ -97,8 +93,6 @@ export class AdminProductRepository {
   deleteColor(id: string) {
     return this.prisma.productColor.delete({ where: { id } })
   }
-
-  // ─── Variants ─────────────────────────────────────────────────────────
 
   findVariant(id: string) {
     return this.prisma.productVariant.findUnique({ where: { id }, select: variantSelect })
@@ -120,7 +114,6 @@ export class AdminProductRepository {
     return this.prisma.productVariant.update({ where: { id }, data: { stock }, select: variantSelect })
   }
 
-  /** Atomic relative change; returns false when it would take stock below 0. */
   async applyStockDelta(id: string, delta: number) {
     const result = await this.prisma.productVariant.updateMany({
       where: { id, stock: { gte: -delta } },
@@ -128,8 +121,6 @@ export class AdminProductRepository {
     })
     return result.count > 0
   }
-
-  // ─── Images ───────────────────────────────────────────────────────────
 
   async createImage(productId: string, input: { url: string; alt: string; colorId?: string; position?: number }) {
     const position = input.position ?? (await this.prisma.productImage.count({ where: { productId } }))
@@ -167,7 +158,6 @@ export class AdminProductRepository {
     return images.map((image) => image.url)
   }
 
-  // undefined = leave unchanged, null = clear the column.
   private toJson(details: ProductDetailsInput | null | undefined) {
     if (details === undefined) return undefined
     if (details === null) return Prisma.DbNull

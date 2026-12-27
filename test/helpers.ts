@@ -18,11 +18,9 @@ import type { ObjectStorage } from '../src/features/storage/object-storage.js'
 import { prisma } from '../src/libraries/prisma.js'
 import { DependencyRegistry } from '../src/registry.js'
 
-// Every account a test creates uses this domain, so cleanup can never touch real users.
 export const TEST_EMAIL_DOMAIN = 'studio-test.local'
 export const TEST_PASSWORD = 'correct-horse-42'
 
-// Stands in for Paystack: remembers transactions in memory so tests decide what "happened".
 export class FakePaystack implements PaystackGateway {
   readonly transactions = new Map<string, PaystackTransaction>()
   readonly cardCheckouts: CardCheckoutInput[] = []
@@ -57,7 +55,6 @@ export class FakePaystack implements PaystackGateway {
     return this.transactions.get(reference) ?? null
   }
 
-  // What Paystack's Verify would return once the customer has paid.
   pay(reference: string, overrides: Partial<PaystackTransaction> = {}) {
     const current = this.transactions.get(reference)
     if (!current) throw new Error(`no fake transaction ${reference}`)
@@ -69,7 +66,6 @@ export class FakePaystack implements PaystackGateway {
   }
 }
 
-// Stands in for Resend: records every message instead of sending it.
 export class FakeEmailSender implements EmailSender {
   readonly sent: EmailMessage[] = []
 
@@ -83,7 +79,6 @@ export class FakeEmailSender implements EmailSender {
   }
 }
 
-// Stands in for S3 / MinIO: keeps uploaded files in memory.
 export class FakeStorage implements ObjectStorage {
   static readonly BASE_URL = 'http://media.studio-test.local/studio'
   readonly objects = new Map<string, { body: Buffer; contentType: string }>()
@@ -111,8 +106,6 @@ export class TestApi {
   readonly storage = new FakeStorage()
   readonly app: Express
 
-  // The fakes are registered before the app resolves anything, so no test can reach the real
-  // Paystack, Resend or MinIO, even though vitest.config.ts sets (fake) keys for them.
   constructor() {
     DependencyRegistry.register()
     container.register(TOKENS.PaystackGateway, { useValue: this.paystack })
@@ -125,7 +118,6 @@ export class TestApi {
     return container.resolve<T>(token)
   }
 
-  // Signs a webhook body the way Paystack does (Paystack-Signature: t=..,v1=<key id>:<hex>).
   static paystackSignature(body: string, secret = process.env.PAYSTACK_WEBHOOK_SECRET ?? '', at = Math.floor(Date.now() / 1000)) {
     const hex = createHmac('sha512', secret).update(`${at}.${body}`).digest('hex')
     return `t=${at},v1=whk_test:${hex}`
@@ -143,7 +135,6 @@ export class TestApi {
     return `${label}-${randomUUID().slice(0, 8)}@${TEST_EMAIL_DOMAIN}`
   }
 
-  // Registers a fresh customer and returns an agent that carries its auth cookies.
   async signedInCustomer(label = 'customer') {
     const agent = this.agent()
     const email = TestApi.email(label)
@@ -154,7 +145,6 @@ export class TestApi {
     return { agent, email, user: res.body.user as { id: string; role: string } }
   }
 
-  // Promotes a fresh account to ADMIN, then signs in again so the token carries the new role.
   async signedInAdmin() {
     const { email } = await this.signedInCustomer('admin')
     await prisma.user.update({ where: { email }, data: { role: Role.ADMIN } })
@@ -173,9 +163,7 @@ export class TestApi {
   }
 
   static async cleanup() {
-    // Orders first: they RESTRICT user deletion (financial records). Their items cascade.
     await prisma.order.deleteMany({ where: { email: { endsWith: `@${TEST_EMAIL_DOMAIN}` } } })
-    // Carts, cart items, refresh tokens and wishlist rows are removed by ON DELETE CASCADE.
     await prisma.user.deleteMany({ where: { email: { endsWith: `@${TEST_EMAIL_DOMAIN}` } } })
   }
 

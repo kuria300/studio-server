@@ -14,7 +14,6 @@ const crashCounts = new Map<number, number>();
 const startTimes = new Map<number, number>();
 
 if(cluster.isPrimary){
-    // WEB_CONCURRENCY lets containers run one worker each (they scale by adding containers).
     const requested = Number.parseInt(process.env.WEB_CONCURRENCY ?? "", 10)
     const numCpus = Number.isInteger(requested) && requested > 0 ? requested : os.availableParallelism()
     console.log(`primary ${process.pid} forking ${numCpus} workers`)
@@ -52,11 +51,9 @@ if(cluster.isPrimary){
        console.log(`api is running on port ${PORT}`)
     })
 
-    // Expires unpaid reservations and retries unsent emails every minute (see OrderSweeper).
     const sweeper = container.resolve<OrderSweeper>(TOKENS.OrderSweeper)
     sweeper.start()
 
-    // Docker and Kubernetes send SIGTERM before stopping a container: finish in-flight requests first.
     process.once('SIGTERM', ()=>{
        sweeper.stop()
        server.close(()=> process.exit(0))

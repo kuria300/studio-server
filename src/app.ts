@@ -19,19 +19,15 @@ export class App {
     const rateLimits = container.resolve<RateLimits>(TOKENS.RateLimits)
 
     const app = express()
-    // Real client IPs (for rate limits and logs) when a load balancer or reverse proxy sits in front.
     app.set('trust proxy', config.trustProxy)
     app.disable('x-powered-by')
     app.use(helmet())
     app.use(cors({ origin: config.corsOrigin, credentials: true }))
-    // Before express.json: the signature covers the raw bytes. Outside the API rate limiter because
-    // Paystack retries on its own schedule, and every request is signature-checked.
     app.post(
       '/api/v1/payments/paystack/webhook',
       express.raw({ type: 'application/json', limit: '100kb' }),
       container.resolve<PaystackWebhookController>(TOKENS.PaystackWebhookController).handle,
     )
-    // The API takes no uploads: small bodies keep a flood of large requests from exhausting memory.
     app.use(express.json({ limit: '100kb' }))
     app.use(express.urlencoded({ extended: true, limit: '100kb' }))
     app.use(cookieParser())

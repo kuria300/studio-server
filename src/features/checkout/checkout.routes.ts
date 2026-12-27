@@ -12,7 +12,6 @@ export class CheckoutRoutes {
     const rateLimits = container.resolve<RateLimits>(TOKENS.RateLimits)
     const router = Router()
 
-    // Public: the bag shows the delivery rule to guests too.
     router.get('/options', controller.options)
     router.post(
       '/',

@@ -51,7 +51,6 @@ export class ErrorMiddleware {
       }
     }
 
-    // Errors raised by body-parser (bad JSON, payload too large) carry a public status.
     if (this.isHttpLikeError(err)) {
       const code =
         err.type === 'entity.parse.failed'

@@ -10,9 +10,6 @@ import type { EmailSender } from './resend.client.js'
 const DAY = 24 * 60 * 60 * 1000
 const RETRY_BATCH = 25
 
-// Sends each transactional email at most once. An email counts as sent only after Resend accepts
-// it and its *_sent_at marker is written; until then the sweeper calls retryUnsent() every minute.
-// Nothing here throws: a failed email must never fail a payment or an admin action.
 @injectable()
 export class EmailNotifier {
   private readonly templates: EmailTemplates
@@ -32,7 +29,6 @@ export class EmailNotifier {
     })
   }
 
-  // After a payment is confirmed: the receipt to the customer and the alert to the shop.
   async afterPayment(orderId: string) {
     const order = await this.load(orderId)
     if (!order) return
@@ -45,7 +41,6 @@ export class EmailNotifier {
     if (order) await this.shipped(order)
   }
 
-  // Called by the sweeper: picks up emails that failed or were skipped in the last week.
   async retryUnsent() {
     if (!this.config.emailConfigured) return
     const since = new Date(Date.now() - 7 * DAY)
@@ -63,7 +58,6 @@ export class EmailNotifier {
     for (const order of await this.orders.findMissingEmail('shippedEmailSentAt', shippedStatuses, since, RETRY_BATCH)) {
       await this.shipped(order)
     }
-    // Only recent sign-ups: accounts made before this feature existed never get a late welcome.
     const users = await this.prisma.user.findMany({
       where: { welcomeEmailSentAt: null, createdAt: { gte: new Date(Date.now() - DAY) } },
       select: { id: true, email: true, fullName: true },

@@ -31,8 +31,6 @@ export class AuthService {
     }
     const passwordHash = await this.passwords.hash(input.password)
     const user = await this.users.create({ email: input.email, fullName: input.fullName, passwordHash })
-    // Not awaited: sign-up must not wait on (or fail because of) the email provider.
-    // EmailNotifier never rejects, and the sweeper retries it if Resend was down.
     void this.notifier.welcome(user)
     return this.startSession(user)
   }
@@ -56,7 +54,6 @@ export class AuthService {
       throw AppError.unauthorized('INVALID_REFRESH_TOKEN', 'Please sign in again')
     }
     if (stored.revokedAt) {
-      // A revoked token coming back means it was stolen or replayed: kill every session of this user.
       await this.refreshTokens.revokeAllForUser(stored.userId)
       throw AppError.unauthorized('REFRESH_TOKEN_REUSED', 'Please sign in again')
     }

@@ -9,9 +9,7 @@ export const orderInclude = {
 
 export type OrderRecord = Prisma.OrderGetPayload<{ include: typeof orderInclude }>
 
-// Statuses in which the customer has paid and the stock is theirs.
 export const PAID_STATUSES: OrderStatus[] = [OrderStatus.PAID, OrderStatus.SHIPPED, OrderStatus.DELIVERED]
-// Statuses whose reservation was handed back to the shelf.
 const RELEASED_STATUSES: OrderStatus[] = [OrderStatus.CANCELLED, OrderStatus.EXPIRED]
 
 export type EmailMarker = 'confirmationEmailSentAt' | 'adminAlertSentAt' | 'shippedEmailSentAt'
@@ -23,12 +21,8 @@ export interface AdminOrderFilter {
   limit: number
 }
 
-// Thrown inside a transaction to roll it back when stock cannot be taken again.
 class StockGoneError extends Error {}
 
-// Every state change below is a conditional update ("only if the order is still X"). Two workers,
-// a webhook and a status poll can all race on the same order: exactly one of them wins the update
-// and the others see count 0 and do nothing, so stock is never released or taken twice.
 @injectable()
 export class OrderRepository {
   constructor(@inject(TOKENS.Prisma) private readonly prisma: PrismaClient) {}
@@ -53,7 +47,6 @@ export class OrderRepository {
   }
 
   listForUser(userId: string, page: number, limit: number) {
-    // Abandoned attempts (cancelled or expired before any payment) are noise in the history.
     const where: Prisma.OrderWhereInput = { userId, status: { notIn: RELEASED_STATUSES } }
     return this.prisma.$transaction([
       this.prisma.order.findMany({
@@ -111,13 +104,10 @@ export class OrderRepository {
     return this.prisma.order.updateMany({ where: { id, [marker]: null }, data: { [marker]: new Date() } })
   }
 
-  // PENDING_PAYMENT -> CANCELLED | EXPIRED, handing the reserved stock back. Returns false if
-  // the order had already moved on (paid, or released by someone else).
   async releasePending(id: string, to: typeof OrderStatus.CANCELLED | typeof OrderStatus.EXPIRED) {
     return this.prisma.$transaction(async (tx) => {
       const claimed = await tx.order.updateMany({
         where: { id, status: OrderStatus.PENDING_PAYMENT },
-        // cancelledAt records when the reservation was released, for both outcomes.
         data: { status: to, cancelledAt: new Date() },
       })
       if (claimed.count === 0) return false
@@ -126,7 +116,6 @@ export class OrderRepository {
     })
   }
 
-  // PENDING_PAYMENT -> PAID. The stock is already reserved; the bought lines leave the bag.
   async markPaidFromPending(id: string, paidAt: Date) {
     return this.prisma.$transaction(async (tx) => {
       const claimed = await tx.order.updateMany({
@@ -139,9 +128,6 @@ export class OrderRepository {
     })
   }
 
-  // CANCELLED | EXPIRED -> PAID when a payment lands after the reservation was released. The stock
-  // is taken again if every line still has it; otherwise the order goes to NEEDS_REVIEW so an
-  // admin can restock or refund. Returns the status the order ended in, or null if it had moved on.
   async markPaidFromReleased(id: string, paidAt: Date): Promise<OrderStatus | null> {
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -172,8 +158,6 @@ export class OrderRepository {
     }
   }
 
-  // Paystack took a payment that does not match the order (wrong amount or currency).
-  // Any reserved stock stays reserved until an admin decides.
   markNeedsReview(id: string, paidAt: Date) {
     return this.prisma.order.updateMany({
       where: { id, status: { in: [OrderStatus.PENDING_PAYMENT, ...RELEASED_STATUSES] } },
@@ -181,7 +165,6 @@ export class OrderRepository {
     })
   }
 
-  // Admin fulfilment steps: PAID -> SHIPPED -> DELIVERED.
   advance(id: string, from: OrderStatus, to: OrderStatus, stamp: 'shippedAt' | 'deliveredAt') {
     return this.prisma.order.updateMany({ where: { id, status: from }, data: { status: to, [stamp]: new Date() } })
   }
@@ -189,7 +172,6 @@ export class OrderRepository {
   private async restock(tx: Prisma.TransactionClient, orderId: string) {
     const items = await tx.orderItem.findMany({ where: { orderId, variantId: { not: null } } })
     for (const item of items) {
-      // Never pass an undefined id: Prisma drops undefined filters, which would match every variant.
       if (!item.variantId) continue
       await tx.productVariant.updateMany({
         where: { id: item.variantId },

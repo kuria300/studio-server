@@ -88,12 +88,10 @@ export class CatalogRepository {
         { category: { name: { contains: query.q, mode: 'insensitive' } } },
       ]
     }
-    // onSale=false means "no filter", so a UI toggle that sends false never hides sale items.
     if (query.onSale === true) where.compareAtPrice = { not: null }
     if (query.minPrice !== undefined || query.maxPrice !== undefined) {
       where.price = { gte: query.minPrice, lte: query.maxPrice }
     }
-    // Colour + size together must match the same variant (e.g. "Black in M"), not one each.
     if (query.colour && query.size) {
       where.variants = {
         some: { size: query.size, color: { name: { equals: query.colour, mode: 'insensitive' } } },

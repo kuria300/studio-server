@@ -3,14 +3,8 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import bcrypt from 'bcrypt'
 import { PrismaClient, Role, Silhouette } from '#prisma'
 
-// Catalogue data embedded from the "Studio Apparel Shop" design (constants P, CATS, SIZES, SG).
-// Prices are whole KSh; `was` is the previous price, so a product with `was` is on sale.
-// Photos are Unsplash License images (free commercial use) stored in the S3/MinIO bucket under
-// products/. Replace them with photos of the real stock before launch.
-
 const STARTING_STOCK = 25
 const BCRYPT_COST = 12
-// Fixed timestamps so the "latest" sort shows products in the design's order (first = newest).
 const CATALOGUE_EPOCH = Date.UTC(2026, 0, 1)
 
 const categories = [
@@ -47,9 +41,7 @@ interface SeedProduct {
   description: string
   price: number
   was?: number
-  /** File name under `products/` in the S3 bucket (see S3_PUBLIC_URL). */
   img?: string
-  /** The colour the photo shows; defaults to the first colour. */
   imgColor?: string
   badge?: string
   badgeDark?: boolean
@@ -182,7 +174,6 @@ class CatalogueSeeder {
 
       for (const size of sizes) {
         const sku = this.sku(product.slug, name, size)
-        // Stock is set on create only, so re-running the seed never overwrites real stock levels.
         await this.prisma.productVariant.upsert({
           where: { sku },
           create: { productId: row.id, colorId: color.id, size, sku, stock: STARTING_STOCK },
@@ -194,10 +185,6 @@ class CatalogueSeeder {
     await this.seedPhoto(product, row.id, colorIds)
   }
 
-  /**
-   * The seed manages one photo per product: the old public/img paths and its own bucket URLs.
-   * Images an admin added elsewhere are left alone.
-   */
   private async seedPhoto(product: SeedProduct, productId: string, colorIds: string[]) {
     const mediaBase = process.env.S3_PUBLIC_URL?.trim().replace(/\/+$/, '')
     if (!product.img) return
@@ -233,7 +220,6 @@ class CatalogueSeeder {
       console.warn('SEED_ADMIN_PASSWORD is shorter than 8 characters: skipping the admin user.')
       return
     }
-    // The password is only set on create; re-running the seed promotes the user but never resets it.
     await this.prisma.user.upsert({
       where: { email },
       create: { email, fullName: 'Studio Admin', role: Role.ADMIN, passwordHash: await bcrypt.hash(password, BCRYPT_COST) },
@@ -242,7 +228,6 @@ class CatalogueSeeder {
     console.log('Admin user upserted.')
   }
 
-  // STU-<SLUG-ABBR>-<COLOR>-<SIZE>, e.g. STU-OBH-MATTEBLACK-M
   private sku(slug: string, color: string, size: string) {
     const abbr = slug
       .split('-')

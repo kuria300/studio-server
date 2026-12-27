@@ -26,13 +26,8 @@ export class RefreshTokenRepository {
     })
   }
 
-  /**
-   * Revokes `oldId` and links it to a new token in one transaction.
-   * Returns null when another request already revoked `oldId` (a concurrent reuse).
-   */
   rotate(oldId: string, replacement: NewRefreshToken) {
     return this.prisma.$transaction(async (tx) => {
-      // Conditional update = row lock; only one concurrent refresh can win.
       const revoked = await tx.refreshToken.updateMany({
         where: { id: oldId, revokedAt: null },
         data: { revokedAt: new Date() },

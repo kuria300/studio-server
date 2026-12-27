@@ -1,7 +1,5 @@
 import { container } from 'tsyringe'
 
-// Leaf module: it must not import any feature class, or the @inject(TOKENS.x)
-// decorators would run before TOKENS exists (circular ESM import).
 export const TOKENS = {
   Config: Symbol('Config'),
   Prisma: Symbol('Prisma'),

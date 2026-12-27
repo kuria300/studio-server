@@ -9,8 +9,6 @@ import type { AdminOrderFilter, OrderRepository } from '../orders/order.reposito
 
 type AdminOrder = ReturnType<OrderPresenter['toAdmin']>
 
-// Fulfilment only moves forward: PAID -> SHIPPED -> DELIVERED. Refunds and NEEDS_REVIEW
-// orders are handled in the Paystack dashboard.
 const TRANSITIONS = {
   [OrderStatus.SHIPPED]: { from: OrderStatus.PAID, stamp: 'shippedAt' },
   [OrderStatus.DELIVERED]: { from: OrderStatus.SHIPPED, stamp: 'deliveredAt' },

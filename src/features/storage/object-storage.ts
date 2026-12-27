@@ -4,13 +4,10 @@ import { TOKENS } from '../../container.js'
 import { AppError } from '../../utilities/app-error.js'
 import type { AppConfig } from '../../utilities/config.js'
 
-/** The seam tests replace with an in-memory fake. */
 export interface ObjectStorage {
   readonly configured: boolean
-  /** Stores the file and returns the URL browsers load it from. */
   put(key: string, body: Buffer, contentType: string): Promise<string>
   delete(key: string): Promise<void>
-  /** The object key behind one of this bucket's public URLs, or null for any other URL. */
   keyFromUrl(url: string): string | null
 }
 
@@ -33,7 +30,6 @@ export class S3Storage implements ObjectStorage {
           Key: key,
           Body: body,
           ContentType: contentType,
-          // Keys are random and never reused, so browsers may cache a photo for good.
           CacheControl: 'public, max-age=31536000, immutable',
         }),
       )
@@ -60,7 +56,6 @@ export class S3Storage implements ObjectStorage {
       this.client = new S3Client({
         region: this.config.s3Region,
         endpoint: this.config.s3Endpoint,
-        // MinIO serves buckets as a path (host/bucket/key), not as a subdomain.
         forcePathStyle: Boolean(this.config.s3Endpoint),
         credentials: { accessKeyId, secretAccessKey },
       })

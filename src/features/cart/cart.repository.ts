@@ -33,7 +33,6 @@ export interface LineChange {
 export class CartRepository {
   constructor(@inject(TOKENS.Prisma) private readonly prisma: PrismaClient) {}
 
-  // Carts are created lazily, on the first read or write.
   getOrCreateWithItems(userId: string) {
     return this.retryOnUniqueRace(() =>
       this.prisma.cart.upsert({ where: { userId }, create: { userId }, update: {}, include: cartInclude }),
@@ -47,9 +46,6 @@ export class CartRepository {
     return cart.id
   }
 
-  // Prisma runs this upsert as SELECT then INSERT, so two first requests for the same user can both
-  // try to INSERT and one hits P2002 on carts_user_id_key. By then the row exists, so one retry
-  // takes the update path.
   private async retryOnUniqueRace<T>(upsert: () => Promise<T>): Promise<T> {
     try {
       return await upsert()
@@ -75,7 +71,6 @@ export class CartRepository {
     })
   }
 
-  // Sets absolute quantities for several lines in one transaction.
   setLineQuantities(cartId: string, lines: LineChange[]) {
     return this.prisma.$transaction(
       lines.map((line) =>

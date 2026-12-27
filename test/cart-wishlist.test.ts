@@ -38,7 +38,6 @@ describe('cart', () => {
   it('refuses quantities above stock with 409', async () => {
     const { agent } = await api.signedInCustomer()
     const variant = product.variants[0]
-    // A single request is capped at 20 by validation, so build up past the stock in steps.
     let quantity = 0
     let status = 200
     while (status === 200 && quantity <= variant.stock) {
@@ -66,7 +65,6 @@ describe('cart', () => {
   it('merges a guest cart even when it races the first cart read', async () => {
     const { agent } = await api.signedInCustomer()
     const items = [{ variantId: product.variants[0].id, quantity: 1 }]
-    // Regression: these used to collide on carts_user_id_key (P2002) for a brand-new user.
     const [read, merge] = await Promise.all([
       agent.get('/api/v1/cart'),
       agent.post('/api/v1/cart/merge').send({ items }),
@@ -82,7 +80,6 @@ describe('wishlist', () => {
   it('adds, lists and removes a product', async () => {
     const { agent } = await api.signedInCustomer()
     await agent.post(`/api/v1/wishlist/${product.id}`).expect(201)
-    // Adding twice is idempotent and answers 200.
     await agent.post(`/api/v1/wishlist/${product.id}`).expect(200)
 
     const listed = await agent.get('/api/v1/wishlist').expect(200)

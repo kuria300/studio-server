@@ -9,8 +9,6 @@ interface PaystackEvent {
   data?: { reference?: unknown }
 }
 
-// POST /api/v1/payments/paystack/webhook, mounted with express.raw() so the signature is checked
-// over the exact bytes Paystack signed (re-serialised JSON would not match).
 @injectable()
 export class PaystackWebhookController {
   constructor(
@@ -37,13 +35,11 @@ export class PaystackWebhookController {
       try {
         await this.payments.confirmByReference(event.data.reference)
       } catch (error) {
-        // A non-2xx answer makes Paystack retry later (every few minutes, then hourly for 72 hours).
         console.error(`[payments] webhook for ${event.data.reference} failed; Paystack will retry`, error)
         res.status(500).json({ error: { code: 'RETRY_LATER', message: 'Could not process the event yet' } })
         return
       }
     }
-    // Paystack expects 200 for every event, including the ones we do not act on.
     res.status(200).json({ received: true })
   }
 }

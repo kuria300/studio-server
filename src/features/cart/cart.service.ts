@@ -43,7 +43,6 @@ export class CartService {
     if (deleted === 0) throw AppError.notFound('CART_ITEM_NOT_FOUND', 'Cart item not found')
   }
 
-  // Merges a guest cart: quantities add up, each line is capped at stock, unavailable variants are skipped.
   async merge(userId: string, input: MergeCartInput) {
     const incoming = new Map<string, number>()
     for (const item of input.items) {

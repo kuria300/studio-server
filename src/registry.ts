@@ -49,7 +49,6 @@ import { CheckoutRepository } from './features/checkout/checkout.repository.js'
 import { CheckoutService } from './features/checkout/checkout.service.js'
 import { DeliveryPricing } from './features/checkout/delivery.pricing.js'
 
-// Composition root: the only module that imports every class and binds it to its token.
 export class DependencyRegistry {
   private static registered = false
 
@@ -95,12 +94,10 @@ export class DependencyRegistry {
     container.registerSingleton(TOKENS.AdminOrderService, AdminOrderService)
     container.registerSingleton(TOKENS.AdminOrderController, AdminOrderController)
 
-    // EmailSender and PaystackGateway are the outside-world seams; tests register fakes over them.
     container.registerSingleton(TOKENS.EmailSender, ResendClient)
     container.registerSingleton(TOKENS.EmailNotifier, EmailNotifier)
 
     container.registerSingleton(TOKENS.PaystackGateway, PaystackClient)
-    // ObjectStorage is the third outside-world seam (S3 / MinIO); tests register a fake over it.
     container.registerSingleton(TOKENS.ObjectStorage, S3Storage)
     container.registerSingleton(TOKENS.ImageInspector, ImageInspector)
     container.registerSingleton(TOKENS.PaystackSignature, PaystackSignature)

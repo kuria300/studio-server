@@ -23,7 +23,6 @@ const address = {
 }
 
 beforeAll(async () => {
-  // A dedicated product so stock assertions never depend on (or disturb) the seed catalogue.
   const category = await prisma.category.create({ data: { slug: `test-category-${suffix}`, name: 'Checkout Test' } })
   const product = await prisma.product.create({
     data: {
@@ -312,7 +311,6 @@ describe('reservations and late payments', () => {
     expect(pending.body.status).toBe('PENDING_PAYMENT')
 
     api.paystack.pay(order.paymentReference)
-    // The poll checks Paystack at most every 4 seconds per order.
     await new Promise((resolve) => setTimeout(resolve, 4100))
     const paid = await agent.get(`/api/v1/orders/${order.number}`).expect(200)
     expect(paid.body.status).toBe('PAID')
@@ -367,7 +365,6 @@ describe('order history and admin fulfilment', () => {
 describe('welcome email', () => {
   it('is sent once after registering', async () => {
     const { user } = await api.signedInCustomer('welcome')
-    // Sign-up does not wait for the email, so give it a moment.
     for (let i = 0; i < 20 && api.email.withKey(`welcome/${user.id}`).length === 0; i += 1) {
       await new Promise((resolve) => setTimeout(resolve, 50))
     }

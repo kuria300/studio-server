@@ -38,7 +38,6 @@ export interface ProductListItem {
   image: { url: string; alt: string } | null
 }
 
-// One place that turns Prisma rows into the API's product shapes (shared by catalog, cart, wishlist, admin).
 @injectable()
 export class ProductPresenter {
   toListItem(product: ProductListRecord): ProductListItem {

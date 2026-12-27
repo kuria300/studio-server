@@ -19,7 +19,6 @@ export class WishlistRepository {
     return this.prisma.product.findFirst({ where: { id: productId, isActive: true }, include: productListInclude })
   }
 
-  // ON CONFLICT DO NOTHING: returns 1 when newly added, 0 when it was already there.
   add(userId: string, productId: string) {
     return this.prisma.wishlistItem
       .createMany({ data: [{ userId, productId }], skipDuplicates: true })

@@ -8,8 +8,6 @@ import type { AppConfig } from '../utilities/config.js'
 const FIFTEEN_MINUTES = 15 * 60 * 1000
 const ONE_MINUTE = 60 * 1000
 
-// Counters live in each process's memory: with several workers or containers every one of them
-// counts on its own. Swap in a shared store (rate-limit-redis) once Redis is part of the stack.
 @injectable()
 export class RateLimits {
   readonly auth: RequestHandler
@@ -20,7 +18,6 @@ export class RateLimits {
     this.auth = rateLimit({
       windowMs: FIFTEEN_MINUTES,
       limit: config.authRateLimitMax,
-      // Per IP and per email, so one attacker cannot lock out everyone behind the same NAT.
       keyGenerator: (req) => `${ipKeyGenerator(req.ip ?? 'unknown')}|${RateLimits.emailOf(req)}`,
       handler: RateLimits.reject('Too many sign-in attempts. Try again later.'),
       standardHeaders: 'draft-8',
@@ -33,8 +30,6 @@ export class RateLimits {
       standardHeaders: 'draft-8',
       legacyHeaders: false,
     })
-    // Each checkout reserves stock and opens a Paystack transaction: cap attempts per account.
-    // Runs after AuthGuard, so req.user is set.
     this.checkout = rateLimit({
       windowMs: FIFTEEN_MINUTES,
       limit: config.checkoutRateLimitMax,
@@ -53,7 +48,6 @@ export class RateLimits {
     return '-'
   }
 
-  // Hands the rejection to the error middleware so the response keeps the { error: { code } } shape.
   private static reject(message: string): Options['handler'] {
     return (_req: Request, res: Response, next: NextFunction, options: Options) => {
       res.setHeader('Retry-After', Math.ceil(options.windowMs / 1000))

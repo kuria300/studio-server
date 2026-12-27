@@ -44,7 +44,6 @@ export class TokenService {
     return { id: payload.data.sub, role: payload.data.role }
   }
 
-  // Opaque refresh token: only its SHA-256 hash is stored, so a database leak cannot be replayed.
   createRefreshToken() {
     const raw = randomBytes(48).toString('base64url')
     return {

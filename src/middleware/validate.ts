@@ -7,8 +7,6 @@ interface RequestSchemas {
   params?: z.ZodType
 }
 
-// Parses body/query/params up front. Express 5 makes req.query a read-only getter,
-// so parsed values live on req.validated and are read back through the typed accessors.
 export class Validate {
   constructor(private readonly schemas: RequestSchemas) {}
 

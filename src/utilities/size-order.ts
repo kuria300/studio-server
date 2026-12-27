@@ -1,6 +1,5 @@
 const APPAREL_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL']
 
-// Display order: apparel letters first (S < M < L), then numeric sizes ascending, then anything else A–Z.
 export class SizeOrder {
   static compare(a: string, b: string): number {
     const rankA = SizeOrder.rank(a)

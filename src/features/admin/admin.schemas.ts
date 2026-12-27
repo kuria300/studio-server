@@ -5,8 +5,6 @@ import { idSchema, paginationShape, slugSchema } from '../../utilities/query-sch
 const nonEmpty = <T extends Record<string, unknown>>(value: T) => Object.values(value).some((v) => v !== undefined)
 const atLeastOneField = { message: 'Provide at least one field to update' }
 
-// ─── Categories ─────────────────────────────────────────────────────────
-
 const categoryFields = {
   slug: slugSchema,
   name: z.string().trim().min(1).max(80),
@@ -21,8 +19,6 @@ export const updateCategorySchema = z
     position: categoryFields.position.optional(),
   })
   .refine(nonEmpty, atLeastOneField)
-
-// ─── Products ───────────────────────────────────────────────────────────
 
 export const productDetailsSchema = z
   .object({
@@ -72,8 +68,6 @@ export const adminProductListQuerySchema = z.object({
   ...paginationShape,
 })
 
-// ─── Colours, variants, stock, images ───────────────────────────────────
-
 const colorFields = {
   name: z.string().trim().min(1).max(50),
   hex: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a 6-digit hex colour such as #1d1d1f').toLowerCase(),
@@ -106,7 +100,6 @@ export const stockUpdateSchema = z.union([
     .strict(),
 ])
 
-// Relative paths are served by the Next.js UI from public/; otherwise an absolute http(s) URL.
 const imageUrl = z
   .string()
   .trim()
@@ -122,7 +115,6 @@ export const createImageSchema = z.strictObject({
   position: z.number().int().min(0).max(1000).optional(),
 })
 
-// The file itself is the request body, so its details travel in the query string.
 export const uploadImageQuerySchema = z.object({
   alt: z.string().trim().min(1).max(200).optional(),
   colorId: idSchema.optional(),
@@ -131,15 +123,10 @@ export const uploadImageQuerySchema = z.object({
 export const updateImageSchema = z
   .strictObject({
     alt: createImageSchema.shape.alt.optional(),
-    // null shows the photo for every colour.
     colorId: idSchema.nullable().optional(),
     position: z.number().int().min(0).max(1000).optional(),
   })
   .refine(nonEmpty, atLeastOneField)
-
-// ─── Params ─────────────────────────────────────────────────────────────
-
-// ─── Orders ─────────────────────────────────────────────────────────────
 
 export const adminOrderListQuerySchema = z.object({
   status: z.enum(OrderStatus).optional(),

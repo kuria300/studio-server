@@ -7,14 +7,11 @@ export interface EmailMessage {
   subject: string
   html: string
   text: string
-  // Resend remembers a key for 24 hours and answers a repeat without sending again,
-  // so a retry after a crash or a lost response never emails the customer twice.
   idempotencyKey: string
 }
 
 export type SendResult = 'sent' | 'skipped'
 
-// The seam tests replace: the real class talks to Resend, the test double records messages.
 export interface EmailSender {
   send(message: EmailMessage): Promise<SendResult>
 }
@@ -32,7 +29,6 @@ export class EmailSendError extends Error {
   }
 }
 
-// Resend REST API: https://resend.com/docs/api-reference/emails/send-email
 @injectable()
 export class ResendClient implements EmailSender {
   private warned = false
@@ -54,7 +50,6 @@ export class ResendClient implements EmailSender {
       headers: {
         Authorization: `Bearer ${this.config.resendApiKey}`,
         'Content-Type': 'application/json',
-        // Resend rejects requests without a User-Agent.
         'User-Agent': 'studio-api/1.0',
         'Idempotency-Key': message.idempotencyKey.slice(0, 256),
       },
@@ -68,7 +63,6 @@ export class ResendClient implements EmailSender {
     })
 
     if (!response.ok) {
-      // The body names the problem (unverified domain, quota); it never contains the API key.
       const detail = (await response.text().catch(() => '')).slice(0, 300)
       throw new EmailSendError(response.status, `Resend answered ${response.status}: ${detail}`)
     }

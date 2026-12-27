@@ -8,7 +8,6 @@ const categorySlug = `test-category-${suffix}`
 const productSlug = `test-product-${suffix}`
 
 afterAll(async () => {
-  // Products first: they reference the category.
   await prisma.product.deleteMany({ where: { slug: { startsWith: 'test-product-' } } })
   await prisma.category.deleteMany({ where: { slug: { startsWith: 'test-category-' } } })
   await TestApi.cleanup()
@@ -69,7 +68,6 @@ describe('admin catalog management', () => {
     const fetched = await agent.get(`/api/v1/admin/products/${productId}`).expect(200)
     expect(fetched.body).toMatchObject({ slug: productSlug, price: 4200 })
 
-    // Inactive products stay out of the public catalogue.
     await api.request().get(`/api/v1/products/${productSlug}`).expect(404)
 
     await agent.patch(`/api/v1/admin/products/${productId}`).send({ price: 3900 }).expect(200)

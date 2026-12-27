@@ -12,8 +12,6 @@ const SHOP_NAME = 'Studio Apparel'
 const DELIVERY_LABEL = { STANDARD: 'Standard delivery (2–3 business days)', NEXT_DAY: 'Next-day delivery' } as const
 const METHOD_LABEL = { MPESA: 'M-Pesa', CARD: 'Card' } as const
 
-// Plain HTML with inline styles: email clients ignore <style> blocks and external CSS.
-// Every value that came from a customer or an admin goes through escape().
 export class EmailTemplates {
   constructor(private readonly siteUrl: string) {}
 
@@ -78,8 +76,6 @@ export class EmailTemplates {
     }
   }
 
-  // One alert per order: "new order" when it was paid, "needs review" when a payment
-  // arrived for stock that was gone or for the wrong amount.
   adminAlert(order: OrderWithItems): RenderedEmail {
     const review = order.status === 'NEEDS_REVIEW'
     const heading = review

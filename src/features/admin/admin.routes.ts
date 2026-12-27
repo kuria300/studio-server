@@ -95,8 +95,6 @@ export class AdminRoutes {
       new Validate({ params: idParamsSchema, body: createImageSchema }).handle,
       products.addImage,
     )
-    // Photo files are sent as the raw request body (Content-Type image/jpeg|png|webp), so no
-    // multipart parser is needed. The service checks the bytes, not this header.
     const imageFile = express.raw({ type: [...IMAGE_CONTENT_TYPES], limit: MAX_IMAGE_BYTES })
     router.post(
       '/products/:id/images/upload',

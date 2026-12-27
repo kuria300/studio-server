@@ -55,7 +55,6 @@ export class CheckoutService {
     if (!user) throw AppError.unauthorized('UNAUTHENTICATED', 'You need to sign in')
 
     const lines = await this.priceCart(userId)
-    // Prices come from the database, never from the request.
     const subtotal = lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0)
     const deliveryFee = this.delivery.fee(input.deliveryOption, subtotal)
 
@@ -85,8 +84,6 @@ export class CheckoutService {
     return { order: this.presenter.toCustomer(current), payment }
   }
 
-  // A shopper has one open attempt at a time: an earlier pending order is checked with Paystack
-  // (it may have been paid a moment ago) and otherwise cancelled, which hands its stock back.
   private async settlePreviousAttempts(userId: string) {
     for (const previous of await this.orders.findPendingForUser(userId)) {
       try {
@@ -152,8 +149,6 @@ export class CheckoutService {
         await this.orders.releasePending(order.id, OrderStatus.CANCELLED)
         throw new AppError(402, 'PAYMENT_DECLINED', charge.message || 'M-Pesa declined the payment. Check the number and try again.')
       }
-      // Test mode can settle immediately: apply it now instead of waiting for the webhook.
-      // It never throws, so the catch below (which hands stock back) cannot run for a paid order.
       if (charge.status === 'success') await this.applyImmediateSuccess(order)
       return {
         method: 'MPESA',
@@ -162,7 +157,6 @@ export class CheckoutService {
       }
     } catch (error) {
       if (error instanceof AppError) throw error
-      // Paystack never started a payment: give the stock back straight away.
       await this.orders.releasePending(order.id, OrderStatus.CANCELLED)
       if (error instanceof PaystackError && error.isRejection) {
         throw new AppError(422, 'PAYMENT_REJECTED', `Paystack could not start the payment: ${error.message}`)

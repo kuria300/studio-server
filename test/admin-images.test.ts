@@ -6,7 +6,6 @@ import { FakeStorage, prisma, TestApi } from './helpers.js'
 const api = new TestApi()
 const suffix = randomUUID().slice(0, 8)
 
-// Only the first bytes decide the type; the rest is filler.
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64, 1)])
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 2)])
 const WEBP = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBP'), Buffer.alloc(64, 3)])
@@ -64,7 +63,6 @@ describe('admin photo uploads', () => {
     expect(png.body).toMatchObject({ alt: 'Hoodie, back', colorId: blackId })
     expect(png.body.url).toMatch(/\.png$/)
 
-    // The header says JPEG; the bytes say WebP, and the bytes win.
     const webp = await upload(WEBP, 'image/jpeg').expect(201)
     expect(webp.body.url).toMatch(/\.webp$/)
     expect(api.storage.objects.get(api.storage.keyFromUrl(webp.body.url)!)?.contentType).toBe('image/webp')
@@ -148,7 +146,6 @@ describe('admin photo uploads', () => {
     await admin.delete(`/api/v1/admin/images/${uploaded.body.id}`).expect(204)
     expect(api.storage.deleted).toContain(key)
 
-    // A seed photo lives at products/<file>, outside this product's upload folder.
     const seedLike = await admin
       .post(`/api/v1/admin/products/${productId}/images`)
       .send({ url: `${FakeStorage.BASE_URL}/products/oversized-boxy-hoodie.jpg`, alt: 'Seed photo' })

@@ -1,7 +1,6 @@
 import { injectable } from 'tsyringe'
 import type { OrderRecord } from './order.repository.js'
 
-// What customers see. The Paystack reference, internal ids and email markers stay server-side.
 @injectable()
 export class OrderPresenter {
   toCustomer(order: OrderRecord) {

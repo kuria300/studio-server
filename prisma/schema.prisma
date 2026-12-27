@@ -1,7 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
   provider = "prisma-client-js"
@@ -12,8 +8,6 @@ datasource db {
   provider = "postgresql"
 }
 
-// ─── Enums ──────────────────────────────────────────────────────────────
-
 enum Role {
   CUSTOMER
   ADMIN
@@ -21,7 +15,6 @@ enum Role {
   @@map("role")
 }
 
-// SVG silhouette the storefront draws when a product has no photo.
 enum Silhouette {
   HOODIE
   TEE
@@ -34,16 +27,12 @@ enum Silhouette {
 }
 
 enum OrderStatus {
-  // Stock is reserved until reserved_until; Paystack has not confirmed a payment yet.
   PENDING_PAYMENT
   PAID
   SHIPPED
   DELIVERED
-  // Released before payment: a newer checkout replaced it, or the charge failed.
   CANCELLED
-  // The reservation ran out without a payment.
   EXPIRED
-  // Paid, but the stock was gone or the amount did not match: an admin must resolve it.
   NEEDS_REVIEW
 
   @@map("order_status")
@@ -63,16 +52,12 @@ enum DeliveryOption {
   @@map("delivery_option")
 }
 
-// ─── Auth ───────────────────────────────────────────────────────────────
-
 model User {
   id                 String    @id @default(cuid())
-  // Always lowercased by the service layer before write/lookup; Prisma cannot enforce this.
   email              String    @unique
   passwordHash       String    @map("password_hash")
   fullName           String    @map("full_name")
   role               Role      @default(CUSTOMER)
-  // Set once Resend accepts the welcome email; the sweeper retries while it is null.
   welcomeEmailSentAt DateTime? @map("welcome_email_sent_at")
   createdAt          DateTime  @default(now()) @map("created_at")
   updatedAt          DateTime  @updatedAt @map("updated_at")
@@ -88,11 +73,9 @@ model User {
 model RefreshToken {
   id           String    @id @default(cuid())
   userId       String    @map("user_id")
-  // SHA-256 of the raw token; the raw token is only ever sent to the client.
   tokenHash    String    @unique @map("token_hash")
   expiresAt    DateTime  @map("expires_at")
   revokedAt    DateTime? @map("revoked_at")
-  // Rotation chain: points at the token that replaced this one.
   replacedById String?   @unique @map("replaced_by_id")
   createdAt    DateTime  @default(now()) @map("created_at")
 
@@ -104,8 +87,6 @@ model RefreshToken {
   @@index([expiresAt])
   @@map("refresh_tokens")
 }
-
-// ─── Catalogue ──────────────────────────────────────────────────────────
 
 model Category {
   id        String   @id @default(cuid())
@@ -139,7 +120,6 @@ model SizeGuideRow {
   id          String   @id @default(cuid())
   sizeGuideId String   @map("size_guide_id")
   size        String
-  // Kept as strings ("24.5") to preserve the exact display value.
   chest       String
   length      String
   sleeve      String
@@ -160,14 +140,11 @@ model Product {
   name           String
   description    String
   categoryId     String     @map("category_id")
-  // Whole KSh.
   price          Int
-  // Previous price; non-null means the product is on sale.
   compareAtPrice Int?       @map("compare_at_price")
   badge          String?
   badgeDark      Boolean    @default(false) @map("badge_dark")
   silhouette     Silhouette
-  // Fabric / fit / shipping accordion copy.
   details        Json?
   isActive       Boolean    @default(true) @map("is_active")
   createdAt      DateTime   @default(now()) @map("created_at")
@@ -190,7 +167,6 @@ model ProductColor {
   id        String   @id @default(cuid())
   productId String   @map("product_id")
   name      String
-  // "#1d1d1f"
   hex       String
   position  Int      @default(0)
   createdAt DateTime @default(now()) @map("created_at")
@@ -243,8 +219,6 @@ model ProductImage {
   @@map("product_images")
 }
 
-// ─── Shopping ───────────────────────────────────────────────────────────
-
 model Cart {
   id        String   @id @default(cuid())
   userId    String   @unique @map("user_id")
@@ -288,19 +262,14 @@ model WishlistItem {
   @@map("wishlist_items")
 }
 
-// ─── Orders ─────────────────────────────────────────────────────────────
-
 model Order {
   id     String      @id @default(cuid())
-  // Short code customers see and quote, e.g. ST-7KQ2M9XA.
   number String      @unique
   userId String      @map("user_id")
   status OrderStatus @default(PENDING_PAYMENT)
 
-  // Snapshots: the order keeps what was true at checkout even if the account changes later.
   email        String
   fullName     String  @map("full_name")
-  // E.164, e.g. +254712345678. Also the number the M-Pesa prompt goes to.
   phone        String
   addressLine1 String  @map("address_line1")
   addressLine2 String? @map("address_line2")
@@ -309,14 +278,12 @@ model Order {
   notes        String?
 
   deliveryOption DeliveryOption @map("delivery_option")
-  // Whole KSh, like Product.price. Paystack receives total * 100 (cents).
   subtotal       Int
   deliveryFee    Int            @map("delivery_fee")
   total          Int
   currency       String         @default("KES")
 
   paymentMethod    PaymentMethod @map("payment_method")
-  // Sent to Paystack as the transaction reference; one per order.
   paymentReference String        @unique @map("payment_reference")
 
   reservedUntil DateTime  @map("reserved_until")
@@ -325,7 +292,6 @@ model Order {
   deliveredAt   DateTime? @map("delivered_at")
   cancelledAt   DateTime? @map("cancelled_at")
 
-  // Set once Resend accepts each email; the sweeper retries while they are null.
   confirmationEmailSentAt DateTime? @map("confirmation_email_sent_at")
   adminAlertSentAt        DateTime? @map("admin_alert_sent_at")
   shippedEmailSentAt      DateTime? @map("shipped_email_sent_at")
@@ -333,7 +299,6 @@ model Order {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  // Restrict: orders are financial records and must not vanish with an account.
   user  User        @relation(fields: [userId], references: [id], onDelete: Restrict)
   items OrderItem[]
 
@@ -346,7 +311,6 @@ model Order {
 model OrderItem {
   id        String  @id @default(cuid())
   orderId   String  @map("order_id")
-  // Null once the variant is deleted; the snapshot below still describes what was bought.
   variantId String? @map("variant_id")
 
   productName String @map("product_name")
@@ -354,7 +318,6 @@ model OrderItem {
   colorName   String @map("color_name")
   size        String
   sku         String
-  // Whole KSh at checkout time.
   unitPrice   Int    @map("unit_price")
   quantity    Int
   lineTotal   Int    @map("line_total")

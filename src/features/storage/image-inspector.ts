@@ -9,10 +9,6 @@ export interface InspectedImage {
   extension: 'jpg' | 'png' | 'webp'
 }
 
-/**
- * Decides what an uploaded file is from its first bytes, never from the Content-Type header or a
- * file name, which the client controls.
- */
 @injectable()
 export class ImageInspector {
   inspect(body: unknown): InspectedImage {

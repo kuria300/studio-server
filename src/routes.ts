@@ -8,7 +8,6 @@ import { OrdersRoutes } from './features/orders/orders.routes.js'
 import { HealthRoutes } from './features/health/health.controller.js'
 import { WishlistRoutes } from './features/wishlist/wishlist.controller.js'
 
-// Everything mounted here lives under /api/v1.
 export class ApiRoutes {
   build() {
     const router = Router()

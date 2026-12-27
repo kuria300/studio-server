@@ -10,8 +10,6 @@ export const KENYA_COUNTIES = [
   'Tharaka-Nithi', 'Trans Nzoia', 'Turkana', 'Uasin Gishu', 'Vihiga', 'Wajir', 'West Pokot',
 ] as const
 
-// Accepts 0712 345 678, 0112345678, 254712345678 and +254 712-345-678; stores +254712345678.
-// Kenyan mobile numbers start 7 or 1 after the country code (Safaricom, Airtel, Telkom).
 export const kenyanPhoneSchema = z
   .string()
   .trim()
@@ -28,7 +26,6 @@ const optionalText = (max: number) =>
     .optional()
     .transform((value) => (value ? value : undefined))
 
-// Strict: the client sends choices and an address, never prices or totals.
 export const startCheckoutSchema = z.strictObject({
   paymentMethod: z.enum([PaymentMethod.MPESA, PaymentMethod.CARD]),
   deliveryOption: z.enum([DeliveryOption.STANDARD, DeliveryOption.NEXT_DAY]),

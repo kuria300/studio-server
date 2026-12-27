@@ -6,7 +6,6 @@ export const registerSchema = z
   .strictObject({
     fullName: z.string().trim().min(1, 'Full name is required').max(120),
     email,
-    // bcrypt ignores bytes past 72, so cap the input instead of silently truncating it.
     password: z
       .string()
       .min(8, 'Password must be at least 8 characters')

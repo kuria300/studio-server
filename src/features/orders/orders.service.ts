@@ -23,8 +23,6 @@ export class OrdersService {
     return { items: rows.map((row) => this.presenter.toCustomer(row)), page, limit, total }
   }
 
-  // Also what the checkout page polls while the customer pays: a pending order is checked
-  // with Paystack first, so the page sees PAID even if the webhook has not arrived.
   async get(userId: string, number: string) {
     const order = await this.orders.findOwnedByNumber(userId, number)
     if (!order) throw AppError.notFound('ORDER_NOT_FOUND', 'Order not found')
@@ -33,7 +31,6 @@ export class OrdersService {
       try {
         await this.payments.refreshIfDue(order)
       } catch (error) {
-        // Paystack unreachable: answer with what we know; the next poll tries again.
         console.error(`[orders] could not check ${order.number} with Paystack`, error instanceof Error ? error.message : error)
       }
       const fresh = await this.orders.findOwnedByNumber(userId, number)

@@ -34,16 +34,12 @@ export interface NewOrder {
   reservedUntil: Date
 }
 
-// Crockford base32 without I, L, O and U: easy to read out over the phone.
 const ORDER_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 
 @injectable()
 export class CheckoutRepository {
   constructor(@inject(TOKENS.Prisma) private readonly prisma: PrismaClient) {}
 
-  // Takes the stock and writes the order in one transaction: either every line is reserved and
-  // the order exists, or nothing changed. "stock >= qty" is checked by the UPDATE itself, so two
-  // shoppers racing for the last item cannot both get it (Postgres locks the row for the update).
   async reserveAndCreate(order: NewOrder, lines: CheckoutLine[]) {
     return this.prisma.$transaction(async (tx) => {
       for (const line of lines) {
@@ -64,7 +60,6 @@ export class CheckoutRepository {
         data: {
           ...order,
           number,
-          // Only letters, digits and "-" (Paystack allows - . = and alphanumerics).
           paymentReference: `studio-${number}-${randomBytes(4).toString('hex')}`,
           items: {
             create: lines.map((line) => ({ ...line, lineTotal: line.unitPrice * line.quantity })),
@@ -75,8 +70,6 @@ export class CheckoutRepository {
     })
   }
 
-  // ST- plus 8 characters: 32^8 ≈ 1.1 trillion codes, so a clash is vanishingly rare,
-  // and the unique index would reject one rather than mix two orders up.
   private static orderNumber() {
     const bytes = randomBytes(8)
     let code = ''

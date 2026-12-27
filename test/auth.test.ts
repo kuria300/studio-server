@@ -63,13 +63,11 @@ describe('auth', () => {
     const refreshCookie = setCookies.find((c) => c.startsWith('refresh_token='))
     expect(refreshCookie).toBeDefined()
 
-    // Capture the rotated token, rotate once more, then replay the captured (now revoked) one.
     const rotated = refreshCookie!.split(';')[0]
     await agent.post('/api/v1/auth/refresh').expect(200)
     const replay = await api.request().post('/api/v1/auth/refresh').set('Cookie', rotated).expect(401)
     expect(replay.body.error.code).toBe('REFRESH_TOKEN_REUSED')
 
-    // Reuse detection kills the whole family, including the agent's current token.
     await agent.post('/api/v1/auth/refresh').expect(401)
   })
 

@@ -5,17 +5,12 @@ import type { EmailNotifier } from '../email/email.notifier.js'
 import type { OrderRecord, OrderRepository } from '../orders/order.repository.js'
 import type { PaystackGateway, PaystackTransaction } from './paystack.client.js'
 
-// Status polls arrive every few seconds while a customer waits on the M-Pesa prompt;
-// asking Paystack at most this often per order keeps us far from its rate limits.
 const VERIFY_INTERVAL_MS = 4000
 
 export interface ReconcileOptions {
-  // When Paystack shows no payment, release a still-pending order with this status.
   releaseIfUnpaid?: typeof OrderStatus.CANCELLED | typeof OrderStatus.EXPIRED
 }
 
-// The one place an order becomes PAID. It never trusts the browser or the webhook body: it asks
-// Paystack's Verify API and checks the amount and currency against what the order says.
 @injectable()
 export class PaymentService {
   private readonly lastVerifiedAt = new Map<string, number>()
@@ -26,21 +21,18 @@ export class PaymentService {
     @inject(TOKENS.EmailNotifier) private readonly notifier: EmailNotifier,
   ) {}
 
-  // Webhook entry point: Paystack says a charge succeeded for this reference.
   async confirmByReference(reference: string) {
     const order = await this.orders.findByReference(reference)
     if (!order) {
       console.warn(`[payments] webhook for unknown reference ${reference}`)
       return
     }
-    // Retries of an event we already applied: nothing to do (the sweeper finishes any emails).
     if (order.status !== OrderStatus.PENDING_PAYMENT && order.status !== OrderStatus.EXPIRED && order.status !== OrderStatus.CANCELLED) {
       return
     }
     await this.reconcile(order)
   }
 
-  // Status-poll entry point: checks a pending order against Paystack, at most every few seconds.
   async refreshIfDue(order: OrderRecord) {
     if (order.status !== OrderStatus.PENDING_PAYMENT) return
     const last = this.lastVerifiedAt.get(order.paymentReference) ?? 0
@@ -50,8 +42,6 @@ export class PaymentService {
     await this.reconcile(order)
   }
 
-  // Brings the order in line with what Paystack says happened. Safe to call any number of times,
-  // from any number of processes: every state change is conditional on the order's current status.
   async reconcile(order: OrderRecord, options: ReconcileOptions = {}) {
     const transaction = await this.paystack.verify(order.paymentReference)
 
@@ -61,7 +51,6 @@ export class PaymentService {
     }
     if (order.status !== OrderStatus.PENDING_PAYMENT) return
 
-    // A declined or cancelled M-Pesa prompt: free the stock now so the customer can try again.
     if (transaction?.status === 'failed') {
       await this.orders.releasePending(order.id, OrderStatus.CANCELLED)
       return

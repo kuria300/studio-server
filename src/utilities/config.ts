@@ -1,6 +1,5 @@
 import { z } from 'zod'
 
-// Empty strings in .env mean "not set", so optional values can be left blank.
 const optionalString = z.preprocess(
   (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
   z.string().trim().optional(),
@@ -14,7 +13,6 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
   CORS_ORIGIN: z.string().min(1, 'CORS_ORIGIN is required'),
-  // How many proxies sit in front of the API (load balancer, Caddy). "false" when it faces clients directly.
   TRUST_PROXY: z
     .string()
     .trim()
@@ -24,47 +22,33 @@ const envSchema = z.object({
       if (value === 'false') return false
       return /^\d+$/.test(value) ? Number(value) : value
     }),
-  // Requests per IP + email per 15 minutes on login/register/refresh, and per IP per minute elsewhere.
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
   API_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(300),
   CHECKOUT_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
 
-  // Where card customers return after paying, and the links inside emails. Defaults to CORS_ORIGIN.
   PUBLIC_SITE_URL: optionalString.pipe(z.url().optional()),
 
-  // Paystack (Dashboard > Settings > API Keys & Webhooks). Checkout answers 503 until the secret key is set.
   PAYSTACK_SECRET_KEY: optionalString.pipe(
     z.string().regex(/^sk_(test|live)_/, 'PAYSTACK_SECRET_KEY must start with sk_test_ or sk_live_').optional(),
   ),
-  // Signs the Paystack-Signature webhook header (Developers > API configuration). Starts with whsec_.
-  // Without it, webhooks are checked with the legacy x-paystack-signature header instead.
   PAYSTACK_WEBHOOK_SECRET: optionalString,
 
-  // Resend. Emails are skipped (and retried later) while RESEND_API_KEY is empty.
   RESEND_API_KEY: optionalString,
-  // "Studio Apparel <orders@yourdomain.co.ke>". The domain must be verified in Resend.
   EMAIL_FROM: optionalString,
-  // Inbox that receives the "new order" and "needs review" alerts.
   ADMIN_ORDER_EMAIL: optionalString.pipe(z.email().optional()),
 
-  // Delivery pricing in whole KSh. Checkout refuses standard delivery under the threshold
-  // until STANDARD_DELIVERY_FEE is set: the shop owner has not chosen that fee yet.
   STANDARD_DELIVERY_FEE: optionalInt,
   FREE_DELIVERY_THRESHOLD: z.coerce.number().int().min(0).default(7500),
   NEXT_DAY_DELIVERY_FEE: z.coerce.number().int().min(0).default(2000),
 
-  // S3-compatible object storage (MinIO locally) for admin photo uploads. Uploads answer 503 until
-  // the bucket, keys and public URL are set. S3_ENDPOINT is only for non-AWS servers such as MinIO.
   S3_ENDPOINT: optionalString.pipe(z.url().optional()),
   S3_REGION: z.string().trim().min(1).default('us-east-1'),
   S3_BUCKET: optionalString,
   S3_ACCESS_KEY_ID: optionalString,
   S3_SECRET_ACCESS_KEY: optionalString,
-  // Where browsers load the bucket's files, e.g. http://127.0.0.1:9000/studio.
   S3_PUBLIC_URL: optionalString.pipe(z.url().optional()),
 })
 
-// Validated once at startup so a missing secret fails fast instead of on the first login.
 export class AppConfig {
   readonly nodeEnv: 'development' | 'production' | 'test'
   readonly jwtAccessSecret: string

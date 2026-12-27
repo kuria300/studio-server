@@ -4,10 +4,6 @@ import { TOKENS } from '../../container.js'
 import { AppError } from '../../utilities/app-error.js'
 import type { AppConfig } from '../../utilities/config.js'
 
-// The shop's delivery rule, in one place: the API prices with it and the UI displays it
-// (GET /checkout/options), so the bag, checkout and emails can never disagree.
-//   Standard: free when the subtotal reaches FREE_DELIVERY_THRESHOLD, otherwise STANDARD_DELIVERY_FEE.
-//   Next day: NEXT_DAY_DELIVERY_FEE on every order.
 @injectable()
 export class DeliveryPricing {
   constructor(@inject(TOKENS.Config) private readonly config: AppConfig) {}
@@ -33,7 +29,6 @@ export class DeliveryPricing {
           id: DeliveryOption.STANDARD,
           label: 'Standard delivery',
           description: '2–3 business days',
-          // null until the shop owner sets STANDARD_DELIVERY_FEE.
           fee: this.config.standardDeliveryFee ?? null,
           freeFrom: this.config.freeDeliveryThreshold,
         },

@@ -4,7 +4,6 @@ import type { TestApi as TestApiType } from './helpers.js'
 let api: TestApiType
 let TestApi: typeof TestApiType
 
-// AppConfig reads the limit when the app is built, so lower it before building this file's app.
 beforeAll(async () => {
   process.env.AUTH_RATE_LIMIT_MAX = '3'
   ;({ TestApi } = await import('./helpers.js'))

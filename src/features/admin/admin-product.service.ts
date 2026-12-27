@@ -35,8 +35,6 @@ export class AdminProductService {
     @inject(TOKENS.ImageInspector) private readonly inspector: ImageInspector,
   ) {}
 
-  // ─── Products ─────────────────────────────────────────────────────────
-
   async list(query: AdminProductListQuery): Promise<Page<AdminProductListItem>> {
     const { items, total } = await this.products.findProducts(query)
     return {
@@ -74,7 +72,6 @@ export class AdminProductService {
     if (input.categoryId && input.categoryId !== current.categoryId) {
       await this.assertCategoryExists(input.categoryId)
     }
-    // Validate the price pair against the values the row will have after the update.
     const price = input.price ?? current.price
     const compareAtPrice = input.compareAtPrice === undefined ? current.compareAtPrice : input.compareAtPrice
     if (compareAtPrice !== null && compareAtPrice <= price) {
@@ -91,8 +88,6 @@ export class AdminProductService {
     for (const url of urls) await this.removeUploadedFile(id, url)
   }
 
-  // ─── Colours ──────────────────────────────────────────────────────────
-
   async addColor(productId: string, input: CreateColorInput) {
     await this.requireProduct(productId)
     return this.products.createColor(productId, input)
@@ -107,8 +102,6 @@ export class AdminProductService {
     await this.requireColor(colorId)
     await this.products.deleteColor(colorId)
   }
-
-  // ─── Variants ─────────────────────────────────────────────────────────
 
   async addVariant(productId: string, input: CreateVariantInput) {
     await this.requireProduct(productId)
@@ -140,15 +133,12 @@ export class AdminProductService {
     return this.requireVariant(variantId)
   }
 
-  // ─── Images ───────────────────────────────────────────────────────────
-
   async addImage(productId: string, input: CreateImageInput) {
     await this.requireProduct(productId)
     if (input.colorId) await this.assertColorBelongsTo(input.colorId, productId)
     return this.products.createImage(productId, input)
   }
 
-  /** Stores an uploaded photo in the bucket and adds it to the product. */
   async uploadImage(productId: string, file: unknown, query: UploadImageQuery) {
     const product = await this.requireProduct(productId)
     if (query.colorId) await this.assertColorBelongsTo(query.colorId, productId)
@@ -161,7 +151,6 @@ export class AdminProductService {
     }
   }
 
-  /** Swaps a photo's file and keeps its alt text, colour and position. */
   async replaceImageFile(imageId: string, file: unknown) {
     const image = await this.requireImage(imageId)
     const { key, url } = await this.store(image.productId, file)
@@ -199,11 +188,6 @@ export class AdminProductService {
     return { key, url }
   }
 
-  /**
-   * Deletes a file this shop uploaded for the product (products/<productId>/…) once no image uses it.
-   * Seed photos, pasted URLs and other hosts are never touched. A failed delete only leaves an
-   * orphan file behind, so it is logged instead of failing the request.
-   */
   private async removeUploadedFile(productId: string, url: string) {
     const key = this.storage.keyFromUrl(url)
     if (!key || !key.startsWith(`products/${productId}/`)) return
@@ -218,8 +202,6 @@ export class AdminProductService {
       console.error(`[storage] could not delete ${key}; it is now an orphan file`, error)
     }
   }
-
-  // ─── Guards ───────────────────────────────────────────────────────────
 
   private async requireProduct(id: string) {
     const product = await this.products.findProduct(id)
