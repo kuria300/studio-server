@@ -14,7 +14,11 @@ const pool = new Pool({
 
 const adapter = new PrismaPg(pool)
 
-export const prisma = globalPrisma.prisma ?? new PrismaClient({ adapter, log: process.env.NODE_ENV === "development" ? ["query", "warn", "error"] : ["error"]})
+const logQueries = process.env.PRISMA_LOG_QUERIES === "true"
+const log: ("query" | "warn" | "error")[] = process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"]
+if (logQueries) log.unshift("query")
+
+export const prisma = globalPrisma.prisma ?? new PrismaClient({ adapter, log })
 
 
 if (process.env.NODE_ENV === "development") {

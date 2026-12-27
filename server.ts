@@ -9,13 +9,14 @@ const PORT= process.env.PORT || 3000
 const MAX_RESTARTS=10
 const delay=1000
 const STABLE_DELAY=60000
+const MAX_WORKERS=3
 
 const crashCounts = new Map<number, number>();
 const startTimes = new Map<number, number>();
 
 if(cluster.isPrimary){
     const requested = Number.parseInt(process.env.WEB_CONCURRENCY ?? "", 10)
-    const numCpus = Number.isInteger(requested) && requested > 0 ? requested : os.availableParallelism()
+    const numCpus = Math.min(Number.isInteger(requested) && requested > 0 ? requested : os.availableParallelism(), MAX_WORKERS)
     console.log(`primary ${process.pid} forking ${numCpus} workers`)
 
     for(let i=0; i<numCpus; i++){
